@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suku Kata Seronok!</title>
+    <!-- Memuatkan Tailwind CSS untuk gaya yang mudah dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya khusus untuk fon, memastikan kelihatan ceria */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', sans-serif;
+            /* Latar belakang kecerunan ceria dengan warna-warna terang */
+            background: linear-gradient(135deg, #FFD700 0%, #FF6347 100%); 
+        }
+
+        .card {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 6px solid #FFFFFF;
+            /* Animasi ringkas apabila skrin mula-mula dimuat */
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .syllable-btn {
+            transition: all 0.1s ease-out;
+            transform: scale(1);
+            box-shadow: 0 5px 0 0 #D35400; /* Shadow untuk kesan 3D */
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .syllable-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 0 0 #D35400;
+        }
+        
+        .syllable-btn:active {
+            transform: translateY(3px) scale(0.98);
+            box-shadow: 0 2px 0 0 #D35400;
+        }
+
+        /* Animasi maklum balas */
+        .feedback-correct {
+            animation: tada 1s ease-in-out;
+        }
+        .feedback-wrong {
+            animation: shake 0.5s;
+        }
+
+        @keyframes tada {
+            0% { transform: scale(1); }
+            10%, 20% { transform: scale(0.9) rotate(-3deg); }
+            30%, 50%, 70%, 90% { transform: scale(1.1) rotate(3deg); }
+            40%, 60%, 80% { transform: scale(1.1) rotate(-3deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-15px); }
+            40%, 80% { transform: translateX(15px); }
+        }
+
+        .emoji-display {
+            font-size: 6rem; /* Saiz emoji yang besar */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white card p-6 md:p-10 rounded-3xl w-full max-w-lg text-center">
+
+        <!-- Header dan Kemajuan -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-extrabold text-red-500">Suku Kata Seronok!</h1>
+            <div id="progress" class="text-xl font-semibold text-gray-700 bg-yellow-200 py-1 px-3 rounded-full">
+                0/11
+            </div>
+        </div>
+
+        <!-- Kawasan Soalan Utama -->
+        <div id="question-area" class="space-y-6">
+
+            <!-- Emoji Pembayang -->
+            <div id="emoji-display" class="emoji-display mb-4"></div>
+
+            <!-- Suku Kata Pertama yang perlu dilengkapi -->
+            <div class="text-6xl font-black text-blue-600 bg-blue-100 p-4 rounded-xl border-4 border-blue-600 inline-block shadow-lg">
+                <span id="first-syllable"></span>-
+            </div>
+            
+            <!-- Kawasan Pilihan Jawapan (3 Butang) -->
+            <div id="options-container" class="grid grid-cols-3 gap-3 md:gap-5 mt-8">
+                <!-- Butang pilihan akan dimuatkan di sini oleh JavaScript -->
+            </div>
+        </div>
+
+        <!-- Kawasan Maklum Balas (Mesej) -->
+        <div id="feedback-message" class="mt-8 h-10 text-xl font-bold">
+            <!-- Mesej maklum balas dipaparkan di sini -->
+        </div>
+
+        <!-- Kawasan Tamat Permainan (Hidden initially) -->
+        <div id="game-over-screen" class="hidden mt-8">
+            <h2 class="text-4xl font-extrabold text-green-600">TAHNIAH! SEMUA SELESAI! 🎉</h2>
+            <p id="final-score" class="text-2xl text-gray-700 mt-4">Anda mendapat 11/11!</p>
+            <button onclick="startGame()" class="syllable-btn bg-purple-500 hover:bg-purple-600 text-white p-4 mt-6 rounded-xl w-full text-2xl">
+                Main Semula!
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Permainan: Suku kata pertama, suku kata kedua (jawapan), perkataan penuh, dan emoji.
+        // Terdapat 11 set mengikut senarai yang diminta.
+        const gameData = [
+            { first: 'ga', second: 'jah', word: 'Gajah', emoji: '🐘' },
+            { first: 'mo', second: 'nyet', word: 'Monyet', emoji: '🐒' },
+            { first: 'i', second: 'tik', word: 'Itik', emoji: '🦆' },
+            { first: 'pan', second: 'da', word: 'Panda', emoji: '🐼' },
+            { first: 'ba', second: 'dak', word: 'Badak', emoji: '🦏' },
+            { first: 'u', second: 'lar', word: 'Ular', emoji: '🐍' },
+            { first: 'ru', second: 'sa', word: 'Rusa', emoji: '🦌' },
+            { first: 'ku', second: 'da', word: 'Kuda', emoji: '🐴' },
+            { first: 'pe', second: 'nyu', word: 'Penyu', emoji: '🐢' },
+            { first: 'si', second: 'nga', word: 'Singa', emoji: '🦁' },
+            { first: 'bu', second: 'aya', word: 'Buaya', emoji: '🐊' } // Set ke-11
+        ];
+
+        let shuffledData = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = gameData.length; // Mengira bilangan soalan (11)
+
+        // Mendapatkan elemen DOM
+        const progressEl = document.getElementById('progress');
+        const firstSyllableEl = document.getElementById('first-syllable');
+        const emojiDisplayEl = document.getElementById('emoji-display');
+        const optionsContainerEl = document.getElementById('options-container');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const gameOverScreenEl = document.getElementById('game-over-screen');
+        const questionAreaEl = document.getElementById('question-area');
+        const finalScoreEl = document.getElementById('final-score');
+
+        // Fungsi bantuan untuk mengocok array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Fungsi untuk memulakan atau memulakan semula permainan
+        function startGame() {
+            shuffledData = shuffleArray([...gameData]); // Kocok data soalan
+            currentQuestionIndex = 0;
+            score = 0;
+            updateProgress();
+            
+            // Tunjukkan semula kawasan soalan dan sembunyikan skrin tamat permainan
+            questionAreaEl.classList.remove('hidden');
+            optionsContainerEl.classList.remove('pointer-events-none');
+            gameOverScreenEl.classList.add('hidden');
+            feedbackMessageEl.textContent = '';
+            
+            loadQuestion();
+        }
+
+        // Fungsi untuk mengemas kini paparan kemajuan (X/Total)
+        function updateProgress() {
+            progressEl.textContent = `${currentQuestionIndex}/${totalQuestions}`;
+        }
+
+        // Fungsi untuk memuatkan soalan baharu
+        function loadQuestion() {
+            if (currentQuestionIndex >= totalQuestions) {
+                endGame();
+                return;
+            }
+
+            const currentSet = shuffledData[currentQuestionIndex];
+            
+            // 1. Dapatkan jawapan yang salah (pilihan suku kata kedua)
+            const incorrectAnswers = gameData
+                .filter(data => data.second !== currentSet.second)
+                .map(data => data.second);
+            
+            // Pilih 2 jawapan yang salah secara rawak
+            const wrongOptions = shuffleArray(incorrectAnswers).slice(0, 2);
+            
+            // 2. Gabungkan jawapan betul dan salah, kemudian kocok
+            let allOptions = [currentSet.second, ...wrongOptions];
+            allOptions = shuffleArray(allOptions);
+
+            // 3. Kemas kini DOM
+            firstSyllableEl.textContent = currentSet.first.toUpperCase();
+            emojiDisplayEl.textContent = currentSet.emoji;
+            feedbackMessageEl.textContent = '';
+            feedbackMessageEl.classList.remove('feedback-correct', 'feedback-wrong', 'text-green-600', 'text-red-600');
+            optionsContainerEl.classList.remove('pointer-events-none'); // Benarkan klik semula
+            
+            optionsContainerEl.innerHTML = '';
+            
+            // Cipta butang pilihan
+            allOptions.forEach(syllable => {
+                const button = document.createElement('button');
+                button.textContent = syllable.toUpperCase();
+                button.classList.add(
+                    'syllable-btn', 
+                    'p-4', 
+                    'rounded-xl', 
+                    'text-3xl', 
+                    'bg-orange-400', 
+                    'hover:bg-orange-500', 
+                    'text-white',
+                    'transition',
+                    'duration-100'
+                );
+                button.setAttribute('data-answer', syllable);
+                button.onclick = () => checkAnswer(button, currentSet);
+                optionsContainerEl.appendChild(button);
+            });
+            updateProgress();
+        }
+
+        // Fungsi untuk menyemak jawapan yang diklik
+        function checkAnswer(clickedButton, currentSet) {
+            const selectedAnswer = clickedButton.getAttribute('data-answer');
+            optionsContainerEl.classList.add('pointer-events-none'); // Nyahaktifkan klik semasa maklum balas
+            
+            if (selectedAnswer === currentSet.second) {
+                // Jawapan BETUL
+                score++;
+                feedbackMessageEl.textContent = `BETUL! Ia adalah ${currentSet.word.toUpperCase()}! 🌟`;
+                feedbackMessageEl.classList.add('feedback-correct', 'text-green-600');
+                
+                // Animasi pada butang yang betul
+                clickedButton.classList.replace('bg-orange-400', 'bg-green-500');
+                clickedButton.classList.replace('hover:bg-orange-500', 'hover:bg-green-600');
+
+                // Tunggu sebentar sebelum memuatkan soalan seterusnya
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    loadQuestion();
+                }, 1500);
+
+            } else {
+                // Jawapan SALAH
+                feedbackMessageEl.textContent = 'Aww! Cuba lagi ya. Anda BOLEH buat! 💪';
+                feedbackMessageEl.classList.add('feedback-wrong', 'text-red-600');
+
+                // Animasi pada butang yang salah
+                clickedButton.classList.replace('bg-orange-400', 'bg-red-500');
+                clickedButton.classList.replace('hover:bg-orange-500', 'hover:bg-red-600');
+                
+                // Tunggu sebentar, kemudian tetapkan semula butang dan benarkan klik semula
+                setTimeout(() => {
+                    feedbackMessageEl.classList.remove('feedback-wrong');
+                    feedbackMessageEl.textContent = '';
+                    optionsContainerEl.classList.remove('pointer-events-none');
+                    // Reset butang yang salah
+                    clickedButton.classList.replace('bg-red-500', 'bg-orange-400');
+                    clickedButton.classList.replace('hover:bg-red-600', 'hover:bg-orange-500');
+
+                }, 1000);
+            }
+        }
+
+        // Fungsi untuk menamatkan permainan dan memaparkan skor akhir
+        function endGame() {
+            questionAreaEl.classList.add('hidden');
+            gameOverScreenEl.classList.remove('hidden');
+            finalScoreEl.textContent = `Anda berjaya menyelesaikan ${totalQuestions} soalan dengan skor akhir ${score}/${totalQuestions}!`;
+            updateProgress();
+        }
+
+        // Mulakan permainan apabila tetingkap dimuatkan
+        window.onload = startGame;
+
+    </script>
+</body>
+</html>
